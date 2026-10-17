@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<letto mode="101" databaseinfo="sql">
+<question type="MoodleClozeCalc">
+   <id>42288046</id>
+   <idUser>0</idUser>
+   <questionType>22</questionType>
+   <single>0</single>
+   <name><![CDATA[RTR-Roboters]]></name>
+   <punkte>1.0</punkte>
+   <penalty/>
+   <hidden>0</hidden>
+   <tag/>
+   <noAutoCorrect>0</noAutoCorrect>
+   <usecase>0</usecase>
+   <synchronize>0</synchronize>
+   <shuffleAnswers>1</shuffleAnswers>
+   <answerNumbering><![CDATA[abc]]></answerNumbering>
+   <unitGradingType>2</unitGradingType>
+   <unitPenalty>0.1</unitPenalty>
+   <showUnits>0</showUnits>
+   <unitsLeft>0</unitsLeft>
+   <maxima/>
+   <responseFormat><![CDATA[editor]]></responseFormat>
+   <responseFieldLines>25</responseFieldLines>
+   <attachments>3</attachments>
+   <md5/>
+   <units/>
+   <plugins><![CDATA[[PI Plugin1 Python "{"datasetVariables":[],"validation":"\"\"\"Prüfe TCP-Versatz, lokale Translation, Orientierung und Gelenkgrenzen.\"\"\"\n\nimport math\nimport unittest\n\nimport numpy as np\n\nimport answer\n\n\ndef rotation(angle_deg: float) -> np.ndarray:\n    \"\"\"Erzeuge eine homogene 2D-Rotationsmatrix für einen Winkel in Grad.\"\"\"\n    angle_rad = np.radians(angle_deg)\n    return np.array([\n        [np.cos(angle_rad), -np.sin(angle_rad), 0],\n        [np.sin(angle_rad), np.cos(angle_rad), 0],\n        [0, 0, 1],\n    ])\n\n\ndef correct(r1: float, d: float, r2: float) -> tuple[float, float, float]:\n    \"\"\"Transformiere den lokalen TCP mit homogenen 3×3-Matrizen.\"\"\"\n    T0 = rotation(r1)\n    T1 = np.array([\n        [1, 0, d],\n        [0, 1, 0],\n        [0, 0, 1],\n    ])\n    T2 = rotation(r2)\n    T = T0 @ T1 @ T2\n\n    point_tcp = np.array([0, 1, 1])\n    point_world = T @ point_tcp\n    return float(point_world[0]), float(point_world[1]), r1 + r2\n\n\nclass Checker(unittest.TestCase):\n    def assert_pose(self, r1, d, r2, expected):\n        pose = answer.forward_kinematics(r1, d, r2)\n        self.assertIsInstance(pose, tuple)\n        self.assertEqual(len(pose), 3)\n        for actual, target in zip(pose, expected):\n            self.assertAlmostEqual(actual, target)\n\n    def test_axis_aligned_configurations(self):\n        for r1, d, r2, expected in [\n            (0.0, 3.0, 0.0, (3.0, 1.0, 0.0)),\n            (90.0, 4.0, 0.0, (-1.0, 4.0, 90.0)),\n            (180.0, 2.0, 0.0, (-2.0, -1.0, 180.0)),\n            (-90.0, 5.0, 0.0, (1.0, -5.0, -90.0)),\n        ]:\n            with self.subTest(r1=r1, d=d, r2=r2):\n                self.assert_pose(r1, d, r2, expected)\n\n    def test_wrist_rotates_tcp_offset(self):\n        for r2, expected in [\n            (90.0, (3.0, 0.0, 90.0)),\n            (180.0, (4.0, -1.0, 180.0)),\n            (-90.0, (5.0, 0.0, -90.0)),\n        ]:\n            with self.subTest(r2=r2):\n                self.assert_pose(0.0, 4.0, r2, expected)\n\n    def test_relative_wrist_angle(self):\n        coordinate = 3.0 / math.sqrt(2.0)\n        self.assert_pose(45.0, 3.0, -45.0, (coordinate, coordinate + 1.0, 0.0))\n\n    def test_general_configurations_against_homogeneous_transformations(self):\n        for r1, d, r2 in [(23.0, 2.4, 71.0), (137.0, 6.2, -49.0),\n                          (-128.0, 1.8, 212.0), (-37.0, 5.1, -83.0)]:\n            with self.subTest(r1=r1, d=d, r2=r2):\n                self.assert_pose(r1, d, r2, correct(r1, d, r2))\n\n    def test_extension_boundaries(self):\n        self.assert_pose(90.0, 0.0, -90.0, (0.0, 1.0, 0.0))\n        self.assert_pose(90.0, 7.0, -90.0, (0.0, 8.0, 0.0))\n\n    def test_orientation_is_not_normalized(self):\n        self.assert_pose(360.0, 2.0, 90.0, (1.0, 0.0, 450.0))\n        self.assert_pose(-360.0, 2.0, -90.0, (3.0, 0.0, -450.0))\n\n    def test_invalid_extension(self):\n        for d in [-0.01, 7.01]:\n            with self.subTest(d=d):\n                self.assertIsNone(answer.forward_kinematics(30.0, d, 60.0))\n\n    def test_nonfinite_joint_values(self):\n        for index in range(3):\n            for value in [math.nan, math.inf, -math.inf]:\n                joints = [30.0, 4.0, 60.0]\n                joints[index] = value\n                with self.subTest(index=index, value=value):\n                    self.assertIsNone(answer.forward_kinematics(*joints))\n","indication":"import math\n\nimport numpy as np\n\n\ndef rotation(angle_deg: float) -> np.ndarray:\n    \"\"\"Erzeuge eine homogene 2D-Rotationsmatrix.\"\"\"\n    pass\n\n\ndef forward_kinematics(\n    r1: float, d: float, r2: float\n) -> tuple[float, float, float] | None:\n    pass\n","files":{},"evalConfig":{"runAtTest":true,"lintAtTest":true},"linterConfig":"--disable=all --enable=F,E,W","linterWeight":0.5,"cpuTime":5,"formatterConfig":""}"]]]></plugins>
+   <sendToParser>true</sendToParser>
+   <preCalc>true</preCalc>
+   <streng>false</streng>
+   <licenceKey />
+   <konstanteMitProzent>true</konstanteMitProzent>
+   <useSymbolicMode>false</useSymbolicMode>
+   <addDocumentsPossible>false</addDocumentsPossible>
+   <info/>
+   <randomDataset>false</randomDataset>
+   <creationDate></creationDate>
+   <lastChange></lastChange>
+   <security/>
+   <copyright/>
+   <onRamp>false</onRamp>
+   <jsonMap><![CDATA[{}]]></jsonMap>
+   <changeLogMap><![CDATA[{}]]></changeLogMap>
+   <questionCommentMsg/>
+   <questionCommentIcon>PROCESSING</questionCommentIcon>
+   <text art="Questiontext" id="42391890" format="">   <inhalt><![CDATA[<h3>Vorw&auml;rtskinematik eines planaren RTR-Roboters</h3>
+
+<p>Ein planarer Roboter hat die Gelenkfolge Rotation&ndash;Translation&ndash;Rotation. Implementiere mit NumPy die Funktion:</p>
+
+<pre>
+forward_kinematics(r1: float, d: float, r2: float) -&gt; tuple[float, float, float] | None</pre>
+
+<p>Die Eingaben sind der Basiswinkel r1 in Grad, der Ausfahrweg d in Millimetern und der relative Handgelenkwinkel r2 in Grad. Gib (x, y, phi) zur&uuml;ck: die TCP-Position im Weltkoordinatensystem in Millimetern und die absolute Greiferorientierung in Grad.</p>
+
+<ul>
+	<li>Die Basis liegt im Ursprung. Die positive x-Achse zeigt nach rechts, die positive y-Achse nach oben. Positive Winkel drehen gegen den Uhrzeigersinn.</li>
+	<li>r1 dreht den Arm relativ zur Welt-x-Achse. d verschiebt das Handgelenk entlang der bereits gedrehten lokalen x-Achse. Es gibt keine zus&auml;tzliche feste Arml&auml;nge.</li>
+	<li>r2 dreht den Greifer relativ zum Arm. Der lokale TCP ist [0, 1, 1] in homogenen Koordinaten, also um 1 mm entlang der positiven lokalen y-Achse vom Handgelenk versetzt.</li>
+	<li>Beide Drehgelenke k&ouml;nnen frei drehen. Die Orientierung der lokalen Greifer-x-Achse ist phi = r1 + r2, ohne Winkelnormierung.</li>
+	<li>Bei nicht endlichen Eingaben (nan, inf, -inf) oder einem Ausfahrweg au&szlig;erhalb von 0 &lt;= d &lt;= 7 gib None zur&uuml;ck. Andere Datentypen und Kollisionen musst du nicht pr&uuml;fen.</li>
+</ul>
+
+<p>Schreibe die Hilfsfunktion rotation(angle_deg) f&uuml;r eine homogene 3&times;3-Rotationsmatrix. Rechne den Winkel mit np.radians() ins Bogenma&szlig; um und verwende:</p>
+
+<p>Erzeuge die Matrizen als NumPy-Arrays und transformiere den lokalen TCP mit T @ np.array([0, 1, 1]). Gib die ersten beiden Koordinaten als Python-float und die Orientierung als Tupel zur&uuml;ck. Runde innerhalb der Funktion nicht und gib nichts mit print() aus.</p>
+
+<p>Beispiel: forward_kinematics(0.0, 3.0, 0.0) liefert (3.0, 1.0, 0.0). NumPy steht zur Verf&uuml;gung.</p>
+
+<p>[Q0]</p>
+]]></inhalt>
+</text>
+   <text art="general feedback" id="42391891" format="">   <inhalt/>
+</text>
+   <text art="correct feedback" id="42391892" format="">   <inhalt/>
+</text>
+   <text art="partially correct feedback" id="42391893" format="">   <inhalt/>
+</text>
+   <text art="incorrect feedback" id="42391894" format="">   <inhalt/>
+</text>
+   <text art="grader info" id="42391895" format="">   <inhalt/>
+</text>
+   <subquestion>
+      <id>42342897</id>
+      <grade>1.0</grade>
+      <mode>6</mode>
+      <name><![CDATA[Q0]]></name>
+      <maxima/>
+      <plugininfo><![CDATA[Plugin1:]]></plugininfo>
+      <shuffleAnswers>1</shuffleAnswers>
+      <schwierigkeit>0</schwierigkeit>
+      <answer>
+         <id>42385615</id>
+         <fraction>100.0</fraction>
+         <format><![CDATA[html]]></format>
+         <text/>
+         <feedback/>
+         <tolerance><![CDATA[1%]]></tolerance>
+         <correctAnswerFormat>2</correctAnswerFormat>
+         <correctAnswerLength>5</correctAnswerLength>
+         <maxima/>
+         <answer><![CDATA[""]]></answer>
+         <einheit/>
+      </answer>
+   </subquestion>
+</question>
+</letto>

@@ -6,9 +6,10 @@ Eine Funktion mit drei Eingaben und drei Rückgabewerten schreiben. Lokale und
 globale Koordinaten unterscheiden, Rotation und Translation in der richtigen
 Reihenfolge anwenden und die Position des Tool Centre Point (TCP) berechnen.
 
-Das Beispiel entspricht „Example 4: an RTR planar robot reaches a circle“ im
+Das Beispiel basiert auf „Example 4: an RTR planar robot reaches a circle“ im
 [Robotik-Skript](../../../Robotics_Script.md). Alle Angaben zur Geometrie stehen
 auch hier, damit der Beispielordner unabhängig vom Skript verwendet werden kann.
+Der TCP-Versatz beträgt hier 1 mm statt der 0.9 mm im Skript.
 
 ## Aufgabe
 
@@ -37,7 +38,7 @@ Es gelten folgende Konventionen:
   des Arms. Es gibt keine zusätzliche feste Armlänge. Es gilt `0 <= d <= 7` mm.
 - `r2` dreht den Greifer relativ zum Arm. Die Orientierung `phi` bezeichnet
   die lokale x-Achse des Greifers relativ zur Welt-x-Achse.
-- Der TCP liegt vom Handgelenk aus um `a = 0.9` mm entlang der lokalen
+- Der TCP liegt vom Handgelenk aus um `a = 1` mm entlang der lokalen
   **positiven y-Achse des Greifers** versetzt. TCP und Handgelenk sind daher
   unterschiedliche Punkte.
 - Beide Drehgelenke können frei drehen. Gib `phi = r1 + r2` ohne Normierung
@@ -46,51 +47,67 @@ Es gelten folgende Konventionen:
   außerhalb des erlaubten Bereichs liefert die Funktion `None`.
 
 1. Prüfe die Eingaben mit `math.isfinite()` und die Grenzen für `d`.
-2. Bestimme die absolute Greiferorientierung und rechne die für Sinus und
-   Kosinus benötigten Winkel mit `math.radians()` ins Bogenmaß um.
-3. Berechne die Handgelenkposition aus Ausfahrweg und Basiswinkel.
-4. Drehe den lokalen TCP-Versatz mit der absoluten Greiferorientierung und
-   addiere ihn zur Handgelenkposition.
-5. Gib die beiden TCP-Koordinaten und die Orientierung als Tupel zurück.
+2. Schreibe eine Funktion `rotation(angle_deg)`, die den Winkel mit
+   `np.radians()` umrechnet und eine homogene 3×3-Rotationsmatrix zurückgibt.
+3. Erzeuge `T0 = rotation(r1)`, die Translationsmatrix `T1` für den Ausfahrweg
+   und `T2 = rotation(r2)`.
+4. Verkette die Matrizen mit `T = T0 @ T1 @ T2` und transformiere den lokalen
+   TCP mit `point_world = T @ np.array([0, 1, 1])`.
+5. Gib die ersten beiden Koordinaten als Python-`float` und die Orientierung
+   `phi = r1 + r2` als Tupel zurück.
 
 Die mathematischen Beziehungen sind (Winkelfunktionen verwenden Bogenmaß):
 
 $$
-\varphi = r_1 + r_2, \qquad
-\vec{w} = \begin{bmatrix}d\cos r_1\\d\sin r_1\end{bmatrix}
+R(\alpha) = \begin{bmatrix}
+\cos\alpha & -\sin\alpha & 0\\
+\sin\alpha & \cos\alpha & 0\\
+0 & 0 & 1
+\end{bmatrix}, \qquad
+T_1 = \begin{bmatrix}1 & 0 & d\\0 & 1 & 0\\0 & 0 & 1\end{bmatrix}.
 $$
 
 $$
-\vec{p}_{TCP} = \vec{w} +
-\begin{bmatrix}\cos\varphi & -\sin\varphi\\
-\sin\varphi & \cos\varphi\end{bmatrix}
-\begin{bmatrix}0\\0.9\end{bmatrix}.
+T = R(r_1)\,T_1\,R(r_2), \qquad
+\begin{bmatrix}x\\y\\1\end{bmatrix}
+= T\begin{bmatrix}0\\1\\1\end{bmatrix}, \qquad
+\varphi = r_1 + r_2.
 $$
 
-Leite daraus selbst die Gleichungen für `x` und `y` ab.
+Die letzte Koordinate `1` ermöglicht es, auch die Translation durch eine
+Matrixmultiplikation auszudrücken. Beim Anwenden auf einen Punkt wirkt zuerst
+die rechte Matrix: Greiferrotation, lokale Translation, Basisrotation.
 
-Beispiel aus dem Skript:
+Gelenkwerte aus dem Skript mit dem hier verwendeten TCP-Versatz von 1 mm:
 
 ```python
 forward_kinematics(31.476839350, 5.745432969, 58.523160650)
-# ungefähr (4.0, 3.0, 90.0)
+# ungefähr (3.9, 3.0, 90.0)
 ```
 
 Das Handgelenk liegt dabei ungefähr bei `(4.9, 3.0)` mm. Erst der gedrehte
-TCP-Versatz führt zum Greifpunkt `(4.0, 3.0)` mm.
+TCP-Versatz führt zum Greifpunkt `(3.9, 3.0)` mm.
 
 ## Dateien
 
-- `answer.py` enthält die Musterlösung mit Geometriekonstanten und Beispielaufruf.
+- `answer.py` enthält die Musterlösung mit homogenen Transformationsmatrizen,
+  Geometriekonstanten und Beispielaufruf.
 - `test_answer.py` prüft lokale Translation, gedrehten TCP-Versatz, relative
   Handgelenkwinkel, freie Drehwinkel, Ausfahrgrenzen und ungültige Eingaben.
-  Die Referenzfunktion `correct()` transformiert den TCP unabhängig in drei
-  Schritten: Handgelenkrotation, Armtranslation, Basisrotation.
+  Die Referenzfunktion `correct()` verwendet ebenfalls homogene Matrizen mit
+  `T = T0 @ T1 @ T2` und dem lokalen TCP `[0, 1, 1]`.
+- `Frage_forward_kinematics_rtr.lto` enthält die importierbare LeTTo-Frage mit
+  Aufgabenstellung, Funktionsstarter und den Tests aus `test_answer.py`.
+  Bewertet werden die Rückgabewerte; es gibt keine zusätzlichen Datensatzwerte
+  oder eine vorgeschriebene Bildschirmausgabe. NumPy muss im Ziel verfügbar sein.
 
 ## Voraussetzungen
 
-Python 3.10 oder neuer, nur Standardbibliothek (`math` und `unittest`).
-Grundkenntnisse zu Funktionen, Tupeln, Sinus, Kosinus und 2D-Rotationen.
+Python 3.10 oder neuer und NumPy (bereits in `requirements.txt` enthalten).
+Installation vom Repository-Hauptordner: `python -m pip install -r requirements.txt`.
+Zusätzlich werden die Standardmodule `math` und `unittest` verwendet.
+Grundkenntnisse zu Funktionen, Tupeln, Sinus, Kosinus, 2D-Rotationen und
+Matrixmultiplikation mit dem NumPy-Operator `@`.
 Die Eingaben sind Zahlen; eine Prüfung anderer Datentypen ist nicht Teil der Aufgabe.
 
 ## Ausführen und testen
@@ -113,16 +130,24 @@ python -m unittest test_answer.py
 
 Gib den Lernenden die Aufgabenbeschreibung und die Tests; `answer.py` dient als
 Musterlösung für Lehrkräfte. Als Start genügt die Funktionssignatur mit `pass`
-und ein Import von `math`. Beim Ändern der Geometrie müssen die Konstanten,
+und die Imports `import math` und `import numpy as np`.
+Beim Ändern der Geometrie müssen die Konstanten,
 die Testdaten und die Aufgabenbeschreibung gemeinsam angepasst werden.
 
 Die Testwerte unterscheiden sich vom Beispielaufruf. Bekannte Achsstellungen
 machen Vorzeichenfehler sichtbar; schräge Stellungen prüfen die Verkettung der
 Bewegungen. `assertAlmostEqual()` berücksichtigt Rundungsfehler von Gleitkommazahlen.
-Auch bei `d = 0` bleibt der TCP um 0.9 mm vom Ursprung entfernt.
+Auch bei `d = 0` bleibt der TCP um 1 mm vom Ursprung entfernt.
 
-Als Erweiterung können Lernende dieselbe Funktion mit homogenen 3×3-Matrizen
-und NumPy implementieren. Die Reihenfolge aus dem Skript lautet
-`T_WG = R1 @ Tx @ R2`; der lokale TCP ist `[0, 0.9, 1]`.
-NumPy steht bereits in der repositoryweiten `requirements.txt` und wird nur
-für diese Erweiterung benötigt. Beide Implementierungen sollen dieselben Tests bestehen.
+Die Musterlösung verwendet wie `RTR_planar.py` die Verkettung
+`T = T0 @ T1 @ T2` und eine Funktion `rotation(angle_deg)`. Das Referenzbeispiel
+transformiert den Greiferursprung `[0, 0, 1]` sowie Punkte auf dessen Achsen
+für eine Zeichnung. Hier wird der geforderte lokale TCP `[0, 1, 1]`
+transformiert. Eine grafische Darstellung ist für diese Aufgabe nicht erforderlich.
+
+Zum Vergleich können Lernende die TCP-Koordinaten auch direkt berechnen:
+`x = d * cos(r1) - 1 * sin(r1 + r2)` und
+`y = d * sin(r1) + 1 * cos(r1 + r2)` (Winkel im Bogenmaß).
+Die Tests vergleichen allgemeine Stellungen mit der Matrixrechnung der
+Referenzfunktion. Zusätzlich prüfen feste erwartete Koordinaten bekannte
+Achsstellungen, den TCP-Versatz und die Ausfahrgrenzen.

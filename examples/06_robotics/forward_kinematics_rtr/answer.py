@@ -2,9 +2,21 @@
 
 import math
 
+import numpy as np
 
-TCP_OFFSET_MM = 0.9
+
+TCP_OFFSET_MM = 1.0
 MAX_EXTENSION_MM = 7.0
+
+
+def rotation(angle_deg: float) -> np.ndarray:
+    """Erzeuge eine homogene 2D-Rotationsmatrix für einen Winkel in Grad."""
+    angle_rad = np.radians(angle_deg)
+    return np.array([
+        [np.cos(angle_rad), -np.sin(angle_rad), 0],
+        [np.sin(angle_rad), np.cos(angle_rad), 0],
+        [0, 0, 1],
+    ])
 
 
 def forward_kinematics(
@@ -16,16 +28,19 @@ def forward_kinematics(
     if not 0.0 <= d <= MAX_EXTENSION_MM:
         return None
 
-    phi = r1 + r2
-    base_angle_rad = math.radians(r1)
-    gripper_angle_rad = math.radians(phi)
+    T0 = rotation(r1)
+    T1 = np.array([
+        [1, 0, d],
+        [0, 1, 0],
+        [0, 0, 1],
+    ])
+    T2 = rotation(r2)
+    T = T0 @ T1 @ T2
 
-    wrist_x = d * math.cos(base_angle_rad)
-    wrist_y = d * math.sin(base_angle_rad)
     # Der TCP liegt entlang der lokalen positiven y-Achse des Greifers.
-    x = wrist_x - TCP_OFFSET_MM * math.sin(gripper_angle_rad)
-    y = wrist_y + TCP_OFFSET_MM * math.cos(gripper_angle_rad)
-    return x, y, phi
+    point_tcp = np.array([0, TCP_OFFSET_MM, 1])
+    point_world = T @ point_tcp
+    return float(point_world[0]), float(point_world[1]), r1 + r2
 
 
 if __name__ == "__main__":

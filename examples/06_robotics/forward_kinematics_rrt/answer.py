@@ -1,0 +1,51 @@
+"""Vorwärtskinematik eines planaren RRT-Roboters mit homogenem TCP."""
+
+import math
+
+import numpy as np
+
+
+TCP_OFFSET_MM = 1.0
+MAX_EXTENSION_MM = 7.0
+
+
+def rotation(angle_deg: float) -> np.ndarray:
+    """Erzeuge eine homogene 2D-Rotationsmatrix für einen Winkel in Grad."""
+    angle_rad = np.radians(angle_deg)
+    return np.array([
+        [np.cos(angle_rad), -np.sin(angle_rad), 0],
+        [np.sin(angle_rad), np.cos(angle_rad), 0],
+        [0, 0, 1],
+    ])
+
+
+def forward_kinematics(
+    r1: float, r2: float, d: float
+) -> tuple[float, float, float] | None:
+    """Gib (x, y, phi) in mm und Grad zurück, bei ungültigen Werten None."""
+    if not all(math.isfinite(value) for value in (r1, r2, d)):
+        return None
+    if not 0.0 <= d <= MAX_EXTENSION_MM:
+        return None
+
+    T0 = rotation(r1)
+    T1 = rotation(r2)
+    T2 = np.array([
+        [1, 0, d],
+        [0, 1, 0],
+        [0, 0, 1],
+    ])
+    T = T0 @ T1 @ T2
+
+    # Der TCP liegt 1 mm entlang der lokalen positiven y-Achse des Greifers.
+    point_tcp = np.array([0, TCP_OFFSET_MM, 1])
+    point_world = T @ point_tcp
+    return float(point_world[0]), float(point_world[1]), r1 + r2
+
+
+if __name__ == "__main__":
+    pose = forward_kinematics(0.0, 0.0, 3.0)
+    if pose is not None:
+        x, y, phi = pose
+        print(f"TCP: x = {x:.3f} mm, y = {y:.3f} mm")
+        print(f"Greiferorientierung: phi = {phi:.3f}°")
