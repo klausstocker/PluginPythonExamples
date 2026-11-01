@@ -7,7 +7,7 @@ name: python-cpp-plugin
 
 services:
   pythoncppplugin:
-    image: "klausstocker/python-cpp-plugin:1.1.1"
+    image: "klausstocker/python-cpp-plugin:1.1.2"
     restart: always
     networks:
       - nw-letto
@@ -49,7 +49,7 @@ services:
       PLUGIN_REGISTER_ON_READY: ${PLUGIN_REGISTER_ON_READY:-true}
 
   jobe:
-    image: "klausstocker/python-cpp-plugin-jobe:1.1.1"
+    image: "klausstocker/python-cpp-plugin-jobe:1.1.2"
     container_name: PythonCppPlugin-jobe
     hostname: PythonCppPlugin-jobe
     restart: always
