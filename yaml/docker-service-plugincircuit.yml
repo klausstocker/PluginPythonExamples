@@ -6,7 +6,7 @@ networks:
 
 services:
   circuitplugin:
-    image: "klausstocker/circuit-plugin:1.0.0"
+    image: "klausstocker/circuit-plugin:1.0.1"
     user: "10001:10001"
     read_only: true
     restart: always
